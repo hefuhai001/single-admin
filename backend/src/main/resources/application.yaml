@@ -55,7 +55,8 @@ spring:
       max-file-size: 30MB
       max-request-size: 30MB
       file-size-threshold: 2KB
-      location: /tmp
+      # 使用 JVM 临时目录，兼容 Windows 本地开发与 Linux 容器环境
+      location: ${java.io.tmpdir}
       resolve-lazily: false
   cache:
     type: caffeine
