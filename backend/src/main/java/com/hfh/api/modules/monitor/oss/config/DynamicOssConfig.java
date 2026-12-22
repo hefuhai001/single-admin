@@ -45,6 +45,12 @@ public class DynamicOssConfig {
         properties.setDomain(getConfigValue("oss.domain", yaml.getDomain()));
         log.info("OSS 配置加载：provider={}, endpoint={}, bucketName={}",
                 properties.getProvider(), properties.getEndpoint(), properties.getBucketName());
+        // 可选依赖：配置不完整时仅告警，不阻断启动，实际调用 OSS 时再报错
+        if (!StringUtils.hasText(properties.getEndpoint())
+                || !StringUtils.hasText(properties.getAccessKey())
+                || !StringUtils.hasText(properties.getSecretKey())) {
+            log.warn("OSS 配置不完整（endpoint/accessKey/secretKey 为空），OSS 相关功能不可用，请在系统配置中补全");
+        }
         return properties;
     }
 

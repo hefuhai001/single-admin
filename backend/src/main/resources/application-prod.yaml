@@ -1,9 +1,14 @@
 spring:
+  # 生产环境关闭 Flyway 自动 baseline：避免已有表结构的旧库被静默标记为 baseline 版本而跳过 V1 初始化脚本；
+  # 若确需接管无 Flyway 历史表的历史库，请由运维人工确认后执行 baseline 再启动
+  flyway:
+    baseline-on-migrate: false
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:db_single_admin}?serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true&useSSL=false
     username: ${MYSQL_USER:single_admin}
-    password: ${MYSQL_PASSWORD}
+    # 密码留空由 RequiredConfigValidator 统一校验并给出缺失提示
+    password: ${MYSQL_PASSWORD:}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:20}
       minimum-idle: ${DB_POOL_MIN_IDLE:5}
@@ -11,7 +16,7 @@ spring:
     redis:
       host: ${REDIS_HOST:redis}
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD}
+      password: ${REDIS_PASSWORD:}
       database: ${REDIS_DATABASE:0}
       timeout: 2000ms
       lettuce:
