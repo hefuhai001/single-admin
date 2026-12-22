@@ -54,7 +54,10 @@ public class ConfigController extends BaseController {
         }
         String key = configKey.toLowerCase();
         return key.contains("password") || key.contains("secret") || key.contains("accesskey")
-                || key.contains("access_key") || key.contains("token");
+                || key.contains("access_key") || key.contains("token")
+                || key.contains("privatekey") || key.contains("private_key")
+                || key.contains("credential") || key.contains("authorization")
+                || key.contains("apikey") || key.contains("api_key");
     }
 
     /**
@@ -146,8 +149,13 @@ public class ConfigController extends BaseController {
     @Operation(summary = "更新系统配置表")
     public SaResult updateConfig(@Valid @RequestBody ConfigUpdateDTO dto) {
         ConfigEntity entity = BeanMapper.map(dto, ConfigEntity.class);
+        // 以数据库中的配置键为准判断敏感性，避免客户端篡改 configKey 绕过脱敏占位值保护
+        ConfigEntity existing = dto.getId() != null ? configService.getById(dto.getId()) : null;
+        String persistedKey = existing != null && existing.getConfigKey() != null
+                ? existing.getConfigKey() : dto.getConfigKey();
         // 敏感项回传脱敏占位值时保持数据库中的原值不变
-        if (isSensitiveKey(dto.getConfigKey()) && MASKED_VALUE.equals(dto.getConfigValue())) {
+        if ((isSensitiveKey(persistedKey) || isSensitiveKey(dto.getConfigKey()))
+                && MASKED_VALUE.equals(dto.getConfigValue())) {
             entity.setConfigValue(null);
         }
         boolean success = configService.updateById(entity);

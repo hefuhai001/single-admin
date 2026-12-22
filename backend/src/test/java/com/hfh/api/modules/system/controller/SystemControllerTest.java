@@ -40,6 +40,7 @@ import com.hfh.api.config.PermissionCache;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -117,6 +118,67 @@ class SystemControllerTest {
 
         when(configService.save(any())).thenReturn(false);
         assertThat(controller.saveConfig(new ConfigSaveDTO()).getMsg()).isEqualTo("新增失败");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void configControllerShouldMaskSensitiveConfigValues() {
+        ConfigController controller = new ConfigController(configService);
+        ConfigEntity secret = new ConfigEntity();
+        secret.setId(1L);
+        secret.setConfigKey("oss.secretKey");
+        secret.setConfigValue("real-secret");
+        when(configService.getById(1L)).thenReturn(secret);
+
+        SaResult detail = controller.getConfigById(1L);
+        assertThat(((ConfigEntity) detail.getData()).getConfigValue()).isEqualTo("******");
+
+        Page<ConfigEntity> page = new Page<>();
+        page.setRecords(List.of(secret));
+        when(configService.page(any(), any())).thenReturn(page);
+        SaResult pageResult = controller.pageConfig(1, 10, null, null, null, null, null, null, null);
+        ConfigEntity masked = ((Page<ConfigEntity>) pageResult.getData()).getRecords().get(0);
+        assertThat(masked.getConfigValue()).isEqualTo("******");
+    }
+
+    @Test
+    void configControllerShouldKeepSecretWhenMaskedValueSubmitted() {
+        ConfigController controller = new ConfigController(configService);
+        ConfigEntity existing = new ConfigEntity();
+        existing.setId(1L);
+        existing.setConfigKey("oss.secretKey");
+        when(configService.getById(1L)).thenReturn(existing);
+        when(configService.updateById(any())).thenReturn(true);
+
+        ConfigUpdateDTO dto = new ConfigUpdateDTO();
+        dto.setId(1L);
+        // 模拟客户端篡改 configKey，仍应按数据库中的敏感键识别
+        dto.setConfigKey("site.title");
+        dto.setConfigValue("******");
+        SaResult result = controller.updateConfig(dto);
+
+        ArgumentCaptor<ConfigEntity> captor = ArgumentCaptor.forClass(ConfigEntity.class);
+        verify(configService).updateById(captor.capture());
+        assertThat(captor.getValue().getConfigValue()).isNull();
+        assertThat(result.getMsg()).isEqualTo("更新成功");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void publicConfigListShouldOnlyQueryWhitelistedKeys() {
+        ConfigController controller = new ConfigController(configService);
+        when(configService.list(any(com.baomidou.mybatisplus.core.conditions.Wrapper.class))).thenReturn(List.of());
+        controller.listConfig();
+
+        ArgumentCaptor<com.baomidou.mybatisplus.core.conditions.Wrapper<ConfigEntity>> captor =
+                ArgumentCaptor.forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
+        verify(configService).list(captor.capture());
+        assertThat(captor.getValue().getSqlSegment()).contains("config_key");
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<ConfigEntity> queryWrapper =
+                (com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<ConfigEntity>) captor.getValue();
+        assertThat(queryWrapper.getParamNameValuePairs().values())
+                .containsExactlyInAnyOrder("site.title", "site.icp", "site.primary_color",
+                        "site.use_backend_theme_color", "register.enable", "register.verify_code.enable");
     }
 
     @Test
