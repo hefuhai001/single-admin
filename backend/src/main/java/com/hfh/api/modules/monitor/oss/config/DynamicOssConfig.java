@@ -8,6 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.util.StringUtils;
 
 /**
@@ -47,7 +48,9 @@ public class DynamicOssConfig {
         return properties;
     }
 
+    // 懒加载：OSS 凭据默认留空，启动阶段不强制创建客户端，实际使用 OSS 时再校验配置
     @Bean
+    @Lazy
     public MinioClient minioClient() {
         OssProperties properties = ossProperties();
         String endpoint = getConfigValue("oss.endpoint", properties.getEndpoint());
