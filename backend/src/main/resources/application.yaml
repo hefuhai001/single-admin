@@ -82,7 +82,9 @@ sa-token:
   is-read-cookie: false     # 不从 cookie 读取（前后端分离架构）
   is-log: false
   token-style: uuid   # uuid simple-uuid random-32 random-64 random-128 tik
-  active-timeout: -1  # min-active
+  # 空闲过期：accessToken 30 分钟无操作自动失效，缩短泄露后的可用窗口；
+  # refreshToken 在登录时单独覆盖为 7 天，不受该空闲时间影响，前端可凭它静默刷新 accessToken
+  active-timeout: 1800
   is-concurrent: true  # 允许多 token 共存（双 token 模式需要），SSO 由登录逻辑手动踢旧会话实现
   token-prefix: Bearer     # 前端提交 token 时的前缀
 

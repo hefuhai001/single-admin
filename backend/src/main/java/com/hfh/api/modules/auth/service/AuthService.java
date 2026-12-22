@@ -213,10 +213,12 @@ public class AuthService {
             accessTokenSession.set("loginIp", loginIp);
         }
 
-        // 生成 refreshToken，使用 refresh-{device} 作为设备标识
+        // 生成 refreshToken，使用 refresh-{device} 作为设备标识；
+        // 显式设置 activeTimeout 与绝对有效期一致，避免活跃用户的 refreshToken 因空闲过期而被强制重新登录
         StpUtil.login(userId, new SaLoginModel()
                 .setDevice("refresh-" + device)
-                .setTimeout(REFRESH_TOKEN_TIMEOUT));
+                .setTimeout(REFRESH_TOKEN_TIMEOUT)
+                .setActiveTimeout(REFRESH_TOKEN_TIMEOUT));
         String refreshTokenValue = StpUtil.getTokenValue();
 
         // 在 refreshToken 的 Token-Session 中标记，用于刷新时校验
