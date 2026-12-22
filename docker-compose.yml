@@ -143,6 +143,12 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:?请在 .env 中配置 REDIS_PASSWORD}
+      # 容器内直连 compose 的内置 MinIO，环境变量优先于 sys_config，开箱即可使用 OSS 功能；
+      # 如需改用外部 OSS，可直接覆盖此处配置（或清空 OSS_* 变量后在后台系统配置中维护）
+      OSS_PROVIDER: ${OSS_PROVIDER:-minio}
+      OSS_ENDPOINT: ${OSS_ENDPOINT:-http://minio:9000}
+      OSS_ACCESS_KEY: ${MINIO_ROOT_USER:?请在 .env 中配置 MINIO_ROOT_USER}
+      OSS_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?请在 .env 中配置 MINIO_ROOT_PASSWORD}
       JAVA_OPTS: ${JAVA_OPTS:--XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0}
     restart: unless-stopped
     networks:

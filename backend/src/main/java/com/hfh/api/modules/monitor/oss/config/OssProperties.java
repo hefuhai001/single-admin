@@ -11,9 +11,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class OssProperties {
 
     /**
-     * 服务提供商：minio / aliyun / qiniu
+     * 服务提供商：minio / aliyun / qiniu（默认值在 DynamicOssConfig 中兜底为 minio）
      */
-    private String provider = "minio";
+    private String provider;
 
     /**
      * OSS 服务端点

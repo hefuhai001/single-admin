@@ -14,7 +14,8 @@ import org.springframework.util.StringUtils;
 /**
  * 动态 OSS 配置与客户端
  * <p>
- * 优先从 sys_config 系统配置读取，未配置时回退到 application-*.yaml 的 oss.* 属性。
+ * 配置优先级：环境变量/application-*.yaml 的 oss.* 属性（部署级） &gt; sys_config 系统配置（运行时可在后台修改） &gt; 默认值。
+ * 容器部署时由 compose 注入 MinIO 环境变量即可开箱使用；本地未设置环境变量时沿用 sys_config 配置。
  * </p>
  */
 @Slf4j
@@ -35,14 +36,14 @@ public class DynamicOssConfig {
     public OssProperties ossProperties() {
         OssProperties yaml = yamlOssProperties();
         OssProperties properties = new OssProperties();
-        properties.setProvider(getConfigValue("oss.provider", yaml.getProvider()));
-        properties.setEndpoint(getConfigValue("oss.endpoint", yaml.getEndpoint()));
-        properties.setAccessKey(getConfigValue("oss.accessKey", yaml.getAccessKey()));
-        properties.setSecretKey(getConfigValue("oss.secretKey", yaml.getSecretKey()));
-        properties.setBucketName(getConfigValue("oss.bucket_name", yaml.getBucketName()));
-        properties.setCustomDomain(getConfigValue("oss.custom_domain", yaml.getCustomDomain()));
-        properties.setRegion(getConfigValue("oss.region", yaml.getRegion()));
-        properties.setDomain(getConfigValue("oss.domain", yaml.getDomain()));
+        properties.setProvider(resolve("oss.provider", yaml.getProvider(), "minio"));
+        properties.setEndpoint(resolve("oss.endpoint", yaml.getEndpoint(), null));
+        properties.setAccessKey(resolve("oss.accessKey", yaml.getAccessKey(), null));
+        properties.setSecretKey(resolve("oss.secretKey", yaml.getSecretKey(), null));
+        properties.setBucketName(resolve("oss.bucket_name", yaml.getBucketName(), null));
+        properties.setCustomDomain(resolve("oss.custom_domain", yaml.getCustomDomain(), null));
+        properties.setRegion(resolve("oss.region", yaml.getRegion(), null));
+        properties.setDomain(resolve("oss.domain", yaml.getDomain(), null));
         log.info("OSS 配置加载：provider={}, endpoint={}, bucketName={}",
                 properties.getProvider(), properties.getEndpoint(), properties.getBucketName());
         // 可选依赖：配置不完整时仅告警，不阻断启动，实际调用 OSS 时再报错
@@ -59,9 +60,9 @@ public class DynamicOssConfig {
     @Lazy
     public MinioClient minioClient() {
         OssProperties properties = ossProperties();
-        String endpoint = getConfigValue("oss.endpoint", properties.getEndpoint());
-        String accessKey = getConfigValue("oss.accessKey", properties.getAccessKey());
-        String secretKey = getConfigValue("oss.secretKey", properties.getSecretKey());
+        String endpoint = properties.getEndpoint();
+        String accessKey = properties.getAccessKey();
+        String secretKey = properties.getSecretKey();
         if (!StringUtils.hasText(endpoint) || !StringUtils.hasText(accessKey) || !StringUtils.hasText(secretKey)) {
             throw new RuntimeException("MinIO 配置不完整：endpoint/accessKey/secretKey 不能为空");
         }
@@ -72,7 +73,13 @@ public class DynamicOssConfig {
                 .build();
     }
 
-    private String getConfigValue(String key, String defaultValue) {
+    /**
+     * 解析单个配置项：环境变量/yaml 非空优先，其次 sys_config，最后使用默认值
+     */
+    private String resolve(String key, String yamlValue, String defaultValue) {
+        if (StringUtils.hasText(yamlValue)) {
+            return yamlValue;
+        }
         String value = configService.getConfigValue(key);
         return StringUtils.hasText(value) ? value : defaultValue;
     }

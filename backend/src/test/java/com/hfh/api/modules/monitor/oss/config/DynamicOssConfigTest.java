@@ -35,7 +35,36 @@ class DynamicOssConfigTest {
     void yamlPropertiesShouldBeEmptyDefaults() {
         OssProperties properties = config.yamlOssProperties();
 
+        assertThat(properties.getProvider()).isNull();
+    }
+
+    @Test
+    void ossPropertiesShouldDefaultProviderToMinio() {
+        when(configService.getConfigValue(anyString())).thenReturn(null);
+
+        OssProperties properties = config.ossProperties();
+
         assertThat(properties.getProvider()).isEqualTo("minio");
+    }
+
+    @Test
+    void envPropertiesShouldOverrideSystemConfig() {
+        DynamicOssConfig spyConfig = org.mockito.Mockito.spy(config);
+        OssProperties env = new OssProperties();
+        env.setProvider("minio");
+        env.setEndpoint("http://minio:9000");
+        env.setAccessKey("env-ak");
+        env.setSecretKey("env-sk");
+        org.mockito.Mockito.doReturn(env).when(spyConfig).yamlOssProperties();
+        when(configService.getConfigValue("oss.provider")).thenReturn("aliyun");
+        when(configService.getConfigValue("oss.endpoint")).thenReturn("oss-cn-beijing.aliyuncs.com");
+
+        OssProperties properties = spyConfig.ossProperties();
+
+        assertThat(properties.getProvider()).isEqualTo("minio");
+        assertThat(properties.getEndpoint()).isEqualTo("http://minio:9000");
+        assertThat(properties.getAccessKey()).isEqualTo("env-ak");
+        assertThat(properties.getSecretKey()).isEqualTo("env-sk");
     }
 
     @Test

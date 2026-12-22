@@ -93,6 +93,18 @@ job:
     # 定时任务允许反射调用的包白名单（逗号分隔），白名单外的类一律拒绝
     allowed-packages: com.hfh.api.modules.monitor.task.task
 
+oss:
+  # 部署级 OSS 配置：由环境变量注入，非空时优先于 sys_config 系统配置；
+  # 容器内 compose 默认注入内置 MinIO 地址与凭据，本地未设置时回退到 sys_config
+  provider: ${OSS_PROVIDER:}
+  endpoint: ${OSS_ENDPOINT:}
+  access-key: ${OSS_ACCESS_KEY:}
+  secret-key: ${OSS_SECRET_KEY:}
+  bucket-name: ${OSS_BUCKET_NAME:}
+  custom-domain: ${OSS_CUSTOM_DOMAIN:}
+  region: ${OSS_REGION:}
+  domain: ${OSS_DOMAIN:}
+
 mybatis-plus:
   mapper-locations: classpath:mapper/*/*.xml
   global-config:
