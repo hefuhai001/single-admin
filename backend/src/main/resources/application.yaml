@@ -123,6 +123,11 @@ springdoc:
     operations-sorter: order
 
 management:
+  # 管理端点（health/info/metrics/prometheus）使用独立端口，不随业务端口对外暴露；
+  # 默认仅监听本机回环地址；容器内由 compose 注入 MANAGEMENT_ADDRESS=0.0.0.0 并仅发布到宿主机 127.0.0.1
+  server:
+    port: ${MANAGEMENT_PORT:9990}
+    address: ${MANAGEMENT_ADDRESS:127.0.0.1}
   endpoints:
     web:
       exposure:

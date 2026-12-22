@@ -33,8 +33,8 @@ COPY --from=builder /build/target/*.jar app.jar
 # 切换到非 root 用户
 USER appuser
 
-# 暴露端口
-EXPOSE 8080
+# 暴露端口：8080 业务端口，9990 管理端点端口（health/prometheus）
+EXPOSE 8080 9990
 
 # JVM 优化参数
 ENV JAVA_OPTS="-XX:+UseContainerSupport \
@@ -48,7 +48,7 @@ ENV JAVA_OPTS="-XX:+UseContainerSupport \
 
 # 健康检查
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD curl -f http://localhost:8080/actuator/health || exit 1
+    CMD curl -f http://localhost:9990/actuator/health || exit 1
 
 # 启动应用
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

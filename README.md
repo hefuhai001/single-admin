@@ -217,7 +217,7 @@ cd backend
 > 默认 profile 为 `dev`（见 `application.yaml` 的 `spring.profiles.default`）；需要切换时设置环境变量 `SPRING_PROFILES_ACTIVE`，或在 PowerShell 中使用 `mvn spring-boot:run "-Dspring-boot.run.profiles=dev"`（PowerShell 5.1 必须给 `-D` 参数加引号）。
 > 后端基于 Java 25 编译，启动前请确认 `java -version` 与 `mvn -version` 的 `Java version` 均为 25，否则会报「不支持发行版本 25」。
 
-后端服务默认运行在 `http://localhost:9999`（端口可通过 `SERVER_PORT` 环境变量覆盖），API 文档（仅 dev profile 开启）：`http://localhost:9999/doc.html`，健康检查：`http://localhost:9999/actuator/health`，Prometheus 指标：`http://localhost:9999/actuator/prometheus`
+后端服务默认运行在 `http://localhost:9999`（端口可通过 `SERVER_PORT` 环境变量覆盖），API 文档（仅 dev profile 开启）：`http://localhost:9999/doc.html`。健康检查与监控指标使用独立管理端口（默认 `127.0.0.1:9990`，可通过 `MANAGEMENT_PORT` / `MANAGEMENT_ADDRESS` 覆盖）：健康检查 `http://localhost:9990/actuator/health`，Prometheus 指标 `http://localhost:9990/actuator/prometheus`，不再随业务端口对外暴露。
 
 ### 前端启动
 

@@ -19,17 +19,17 @@ const proxyTargets = {
     development: {
         api: 'http://127.0.0.1:9999',
         ws: 'ws://127.0.0.1:9999',
-        actuator: 'http://127.0.0.1:9999',
+        actuator: 'http://127.0.0.1:9990',
     },
     test: {
         api: 'http://39.98.51.161:9000/api',
         ws: 'ws://39.98.51.161:9000/api',
-        actuator: 'http://39.98.51.161:9999/actuator',
+        actuator: 'http://39.98.51.161:9990/actuator',
     },
     production: {
         api: 'https://next.xsmartanalysis.com/api',
         ws: 'ws://next.xsmartanalysis.com/api',
-        actuator: 'http://39.98.51.161:9999/actuator',
+        actuator: 'http://39.98.51.161:9990/actuator',
     },
 }
 
