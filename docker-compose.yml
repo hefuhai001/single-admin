@@ -123,7 +123,8 @@ services:
     image: single-admin-backend:${VERSION:-latest}
     container_name: single-admin-backend
     ports:
-      - "${BACKEND_PORT}:8080"
+      # 对外流量统一经前端 nginx 的 /api 代理进入容器网络，后端业务端口仅绑定宿主机回环地址供本机调试
+      - "127.0.0.1:${BACKEND_PORT}:8080"
       # 管理端点（health/prometheus）仅发布到宿主机回环地址，不对公网暴露
       - "127.0.0.1:${MANAGEMENT_PORT:-9990}:9990"
     environment:
